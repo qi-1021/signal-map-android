@@ -35,11 +35,8 @@
 ./gradlew :app:assembleDebug
 ```
 
-当前仓库尚未提交 Gradle Wrapper；用 Android Studio 打开后生成，或执行：
-
-```bash
-gradle wrapper --gradle-version 8.9
-```
+仓库已带 Gradle Wrapper（Gradle 8.9，分发地址使用可访问的镜像）。也可以直接用
+Android Studio 打开。
 
 首次运行前启动服务端：
 
