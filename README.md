@@ -19,6 +19,7 @@
 - 读取运营商、卡槽、制式、频段、RSRP/RSRQ/SINR；
 - 4G / 5G NSA / 5G SA 分类；
 - 位置通过平台 `LocationManager` 获取，H3 Java 计算 res 9 格网；
+- APK 当前只打包 `arm64-v8a`，H3 原生库随 APK 一起分发；
 - 探针绑定当前蜂窝 Network，测量 ping、下载、上传；
 - ECDSA P-256 Android Keystore 身份，签名上传；
 - Room 保存本地原始样本；
@@ -96,7 +97,8 @@ app/src/main/java/io/github/qi1021/signalmap/
 - Android 公共 API 没有强制锁网入口；4G/5G 对比需要用户用系统设置切换制式。
 - 当前 5G NSA/SA 用 `dataNetworkType` + `CellInfoNr` 判断；部分 OEM 会把 NSA 上报成
   NR，后续接 `TelephonyDisplayInfo` 校正。
-- 探针只绑定已经激活的蜂窝 Network；开着 Wi-Fi 时会提示先关闭 Wi-Fi。
+- 探针只绑定已经激活的蜂窝 Network；开着 Wi-Fi 或 VPN 时会提示先关闭对应网络。
+- 第三方原生库说明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - 地图当前消费服务端 GeoJSON，服务端瓦片与等高线尚未完成。
 
 ## 许可证
