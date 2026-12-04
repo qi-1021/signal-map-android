@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">信号地图</string>
+    <string name="notification_channel_name">网络测量</string>
+    <string name="notification_channel_description">持续测量移动网络质量</string>
+</resources>
