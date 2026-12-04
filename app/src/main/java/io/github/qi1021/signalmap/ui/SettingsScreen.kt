@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +33,8 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
     var serverUrl by remember(settings.serverUrl) { mutableStateOf(settings.serverUrl) }
     var mapStyle by remember(settings.mapStyleUrl) { mutableStateOf(settings.mapStyleUrl) }
     var cap by remember(settings.sessionCapMb) { mutableStateOf(settings.sessionCapMb.toString()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val deleteStatus by vm.deleteStatus.collectAsStateWithLifecycle()
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -80,6 +84,42 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("服务端贡献", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "删除会清除服务端保存的原始观测和格网贡献，本机记录不会删除。",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Button(
+                    onClick = { confirmDelete = true },
+                    enabled = settings.contributorId != null,
+                ) { Text("删除我的服务端贡献") }
+                deleteStatus?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("确认删除？") },
+                text = { Text("服务端的观测与格网贡献会被删除，且不能恢复。") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmDelete = false
+                            vm.deleteContributor()
+                        },
+                    ) { Text("删除") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDelete = false }) { Text("取消") }
+                },
+            )
         }
 
         Card(Modifier.fillMaxWidth()) {

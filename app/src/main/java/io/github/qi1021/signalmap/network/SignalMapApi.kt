@@ -101,6 +101,38 @@ class SignalMapApi(
         }
     }
 
+    suspend fun deleteContributor() {
+        val current = settings.snapshot()
+        val contributorId = current.contributorId ?: return
+        val path = "/api/v1/contributor/self"
+        val timestamp = (System.currentTimeMillis() / 1000).toString()
+        val nonce = randomHex(16)
+        val canonical = buildString {
+            append("DELETE\n")
+            append(path)
+            append('\n')
+            append(sha256Hex(ByteArray(0)))
+            append('\n')
+            append(timestamp)
+            append('\n')
+            append(nonce)
+        }
+        val request = Request.Builder()
+            .url(baseUrl() + path)
+            .delete()
+            .header("X-SM-Key", contributorId)
+            .header("X-SM-Timestamp", timestamp)
+            .header("X-SM-Nonce", nonce)
+            .header("X-SM-Signature", identity.signBase64Url(canonical.toByteArray()))
+            .build()
+        val response = withContext(Dispatchers.IO) { client.newCall(request).execute() }
+        response.use {
+            val text = it.body?.string().orEmpty()
+            if (!it.isSuccessful) throw apiError("删除失败", it.code, text)
+            settings.clearContributorId()
+        }
+    }
+
     suspend fun fetchConfig(): ServerConfig {
         val request = Request.Builder().url(baseUrl() + "/api/v1/config").get().build()
         val response = withContext(Dispatchers.IO) { client.newCall(request).execute() }

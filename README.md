@@ -1,5 +1,7 @@
 # 信号地图 · Android 客户端
 
+[![android-ci](https://github.com/qi-1021/signal-map-android/actions/workflows/ci.yml/badge.svg)](https://github.com/qi-1021/signal-map-android/actions/workflows/ci.yml)
+
 [信号地图](https://github.com/qi-1021/signal-map-server) 的 Android 客户端。测量移动网络
 信号、时延、下行/上行、抖动与丢包，按 H3 格网显示个人记录和公共服务端聚合的 4G/5G
 运营商覆盖地图。
@@ -21,6 +23,7 @@
 - ECDSA P-256 Android Keystore 身份，签名上传；
 - Room 保存本地原始样本；
 - WorkManager 上传队列；
+- 签名删除服务端贡献；
 - MapLibre 显示服务端 H3 GeoJSON 热力层；
 - 持续测量前台服务，30 秒采样，达到会话流量上限自动停止。
 
