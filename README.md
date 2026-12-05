@@ -26,7 +26,9 @@
 - WorkManager 上传队列；
 - 签名删除服务端贡献；
 - MapLibre + 高德精细栅格底图，显示服务端 H3 GeoJSON 热力层；
-- 高精度 GPS 定位，地图自动定位到 17 级并显示位置与精度；
+- 高精度 GPS 定位，地图打开即持续更新（约 1 秒），不需要手动按定位键；
+- 位置超过 60 秒未更新会显示“定位已过期”，定位点变橙色并提示可能不准确；
+- 持续测量在后台需要“始终允许”位置权限，会话期间持有前台服务与部分 WakeLock；
 - 地图先读本机 Room 样本并立即画点，公共地图服务不可达时仍可用；
 - 快速测量本地优先：先保存信号/定位，探针短超时，上传交给 WorkManager；
 - 公网可达性优先：探测 B 站、淘宝、抖音、知乎、百度、腾讯等日常站点，全部失败则记录“无法访问互联网”，服务端评分强制为 0；
@@ -71,7 +73,7 @@ go run ./cmd/signalmapd serve
 | `READ_PHONE_STATE` | 运营商、卡槽、制式、信号 |
 | `POST_NOTIFICATIONS` | 持续测量前台通知 |
 | `FOREGROUND_SERVICE_LOCATION` | 锁屏持续采样 |
-| `ACCESS_BACKGROUND_LOCATION` | 已声明；当前版本只在前台服务里使用定位 |
+| `ACCESS_BACKGROUND_LOCATION` | 锁屏持续测量；需在系统设置里选“始终允许” |
 
 手机号不读取、不上传。`IdentityManager` 为“安装 + SIM 卡”生成 ECDSA P-256 密钥，
 服务端用公钥指纹作为贡献者 ID。重装应用会生成新 ID。

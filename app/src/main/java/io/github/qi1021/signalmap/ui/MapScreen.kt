@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.qi1021.signalmap.geo.Gcj02
 import io.github.qi1021.signalmap.geo.GeoJsonShift
@@ -85,6 +86,21 @@ fun MapScreen(
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     var didCenter by remember { mutableStateOf(false) }
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    val ageSec = location?.let { ((nowMs - it.capturedAtMs) / 1000L).coerceAtLeast(0L) }
+    val stale = ageSec != null && ageSec > 60
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            delay(5_000)
+        }
+    }
+
+    DisposableEffect(locationPermission) {
+        if (locationPermission) vm.startLocation()
+        onDispose { vm.stopLocation() }
+    }
 
     DisposableEffect(Unit) {
         mapView.onStart()
@@ -128,7 +144,7 @@ fun MapScreen(
         applyLocalObservations(currentStyle, displayJson)
     }
 
-    LaunchedEffect(style, location, isAmap, map) {
+    LaunchedEffect(style, location, isAmap, map, stale, didCenter) {
         val currentStyle = style ?: return@LaunchedEffect
         val fix = location ?: return@LaunchedEffect
         val (displayLat, displayLng) = if (isAmap) {
@@ -136,7 +152,7 @@ fun MapScreen(
         } else {
             fix.latitude to fix.longitude
         }
-        applyUserLocation(currentStyle, displayLat, displayLng)
+        applyUserLocation(currentStyle, displayLat, displayLng, stale)
         if (!didCenter) {
             map?.animateCamera(
                 CameraUpdateFactory.newLatLngZoom(LatLng(displayLat, displayLng), 17.0),
@@ -211,10 +227,15 @@ fun MapScreen(
                         }
                 }
                 location?.let {
+                    val age = ageSec ?: 0L
                     Text(
-                        "高精度定位：±${"%.0f".format(it.accuracyM ?: 0f)} m",
+                        if (stale) {
+                            "定位已过期：${age} 秒未更新，地图点可能不准确"
+                        } else {
+                            "高精度定位：±${"%.0f".format(it.accuracyM ?: 0f)} m · ${age} 秒前"
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (stale) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     )
                 }
                 (state.error ?: locationError)?.let {
@@ -239,7 +260,7 @@ fun MapScreen(
         FloatingActionButton(
             onClick = {
                 didCenter = false
-                if (locationPermission) vm.locate() else permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                if (locationPermission) vm.startLocation() else permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
             },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) {
@@ -281,7 +302,7 @@ private fun applyCells(style: Style, geoJson: String) {
     }
 }
 
-private fun applyUserLocation(style: Style, latitude: Double, longitude: Double) {
+private fun applyUserLocation(style: Style, latitude: Double, longitude: Double, stale: Boolean) {
     val json = """
         {"type":"FeatureCollection","features":[
           {"type":"Feature","geometry":{"type":"Point","coordinates":[$longitude,$latitude]},"properties":{}}
@@ -290,24 +311,34 @@ private fun applyUserLocation(style: Style, latitude: Double, longitude: Double)
     val source = style.getSourceAs<GeoJsonSource>("user-location")
         ?: GeoJsonSource("user-location", json).also { style.addSource(it) }
     source.setGeoJson(json)
-    if (style.getLayer("user-accuracy") == null) {
+    val color = if (stale) "#FF8F00" else "#1565C0"
+    val accuracy = style.getLayerAs<CircleLayer>("user-accuracy")
+    if (accuracy == null) {
         style.addLayer(
             CircleLayer("user-accuracy", "user-location").withProperties(
                 PropertyFactory.circleRadius(30f),
-                PropertyFactory.circleColor("#1565C0"),
+                PropertyFactory.circleColor(color),
                 PropertyFactory.circleOpacity(0.16f),
             ),
         )
+    } else {
+        accuracy.setProperties(
+            PropertyFactory.circleColor(color),
+            PropertyFactory.circleOpacity(0.16f),
+        )
     }
-    if (style.getLayer("user-dot") == null) {
+    val dot = style.getLayerAs<CircleLayer>("user-dot")
+    if (dot == null) {
         style.addLayer(
             CircleLayer("user-dot", "user-location").withProperties(
                 PropertyFactory.circleRadius(7.5f),
-                PropertyFactory.circleColor("#1565C0"),
+                PropertyFactory.circleColor(color),
                 PropertyFactory.circleStrokeColor("#FFFFFF"),
                 PropertyFactory.circleStrokeWidth(3f),
             ),
         )
+    } else {
+        dot.setProperties(PropertyFactory.circleColor(color))
     }
 }
 

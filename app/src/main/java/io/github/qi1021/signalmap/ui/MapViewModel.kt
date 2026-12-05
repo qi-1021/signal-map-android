@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.qi1021.signalmap.SignalMapApplication
 import io.github.qi1021.signalmap.data.ObservationEntity
 import io.github.qi1021.signalmap.model.LocationFix
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -37,6 +39,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     val locating: StateFlow<Boolean> = _locating
     private val _locationError = MutableStateFlow<String?>(null)
     val locationError: StateFlow<String?> = _locationError
+    private var locationJob: Job? = null
 
     init {
         refresh()
@@ -46,27 +49,51 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                 rebuildLocal()
             }
         }
-        if (container.location.hasPermission()) locate()
+    }
+
+    fun startLocation() {
+        if (!container.location.hasPermission()) {
+            _locationError.value = "缺少精确位置权限"
+            return
+        }
+        locationJob?.cancel()
+        _locationError.value = null
+        val now = System.currentTimeMillis()
+        val last = container.location.lastKnown()
+            ?.takeIf { now - it.capturedAtMs in 0..120_000L }
+        if (last != null) {
+            _location.value = last
+            _locating.value = false
+        } else {
+            _locating.value = true
+        }
+        locationJob = viewModelScope.launch {
+            container.location.locationUpdates(1_000)
+                .catch {
+                    _locationError.value = it.message ?: "定位更新中断"
+                    _locating.value = false
+                }
+                .collect {
+                    _location.value = it
+                    _locating.value = false
+                    _locationError.value = null
+                }
+        }
+    }
+
+    fun stopLocation() {
+        locationJob?.cancel()
+        locationJob = null
+        _locating.value = false
     }
 
     fun locate() {
-        if (_locating.value) return
-        viewModelScope.launch {
-            _locationError.value = null
-            val last = container.location.lastKnown()
-            if (last != null) {
-                _location.value = last
-                _locating.value = false
-            } else {
-                _locating.value = true
-            }
-            val better = runCatching { container.location.highAccuracyLocation(8_000) }.getOrNull()
-            if (better != null) _location.value = better
-            if (_location.value == null) {
-                _locationError.value = "没有拿到定位。请检查精确位置权限，并到开阔处重试"
-            }
-            _locating.value = false
-        }
+        startLocation()
+    }
+
+    override fun onCleared() {
+        stopLocation()
+        super.onCleared()
     }
 
     fun setCarrier(value: String) {

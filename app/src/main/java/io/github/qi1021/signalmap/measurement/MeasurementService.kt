@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -28,6 +29,7 @@ import java.util.UUID
 class MeasurementService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loopJob: Job? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -40,6 +42,7 @@ class MeasurementService : Service() {
             return START_NOT_STICKY
         }
         startInForeground("准备测量")
+        acquireWakeLock()
         if (loopJob == null) {
             loopJob = scope.launch { runLoop() }
         }
@@ -55,6 +58,7 @@ class MeasurementService : Service() {
         container.measurementRunning.value = true
         try {
             while (scope.isActive) {
+                if (wakeLock?.isHeld != true) acquireWakeLock()
                 val settings = container.settings.snapshot()
                 val capMb = settings.sessionCapMb
                 val intervalSec = settings.continuousIntervalSec.coerceIn(5, 300)
@@ -89,6 +93,18 @@ class MeasurementService : Service() {
         } finally {
             container.measurementRunning.value = false
         }
+    }
+
+    private fun acquireWakeLock() {
+        val power = getSystemService(PowerManager::class.java)
+        val lock = wakeLock ?: power.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "signal-map:measurement",
+        ).apply {
+            setReferenceCounted(false)
+            wakeLock = this
+        }
+        if (!lock.isHeld) lock.acquire(10 * 60 * 1000L)
     }
 
     private fun startInForeground(text: String) {
@@ -149,6 +165,8 @@ class MeasurementService : Service() {
 
     override fun onDestroy() {
         (applicationContext as SignalMapApplication).container.measurementRunning.value = false
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
         scope.cancel()
         super.onDestroy()
     }

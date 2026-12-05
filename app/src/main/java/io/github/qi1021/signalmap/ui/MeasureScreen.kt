@@ -2,8 +2,11 @@ package io.github.qi1021.signalmap.ui
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -45,9 +48,22 @@ fun MeasureScreen(vm: MeasureViewModel = viewModel()) {
     val status by vm.status.collectAsStateWithLifecycle()
     val last by vm.last.collectAsStateWithLifecycle()
     var permissionsGranted by remember { mutableStateOf(hasMeasurePermissions(context)) }
+    var backgroundGranted by remember { mutableStateOf(hasBackgroundLocation(context)) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permissionsGranted = hasMeasurePermissions(context)
+        backgroundGranted = hasBackgroundLocation(context)
+    }
+    val settingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        backgroundGranted = hasBackgroundLocation(context)
+    }
+    fun openLocationSettings() {
+        settingsLauncher.launch(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            ),
+        )
     }
 
     Column(
@@ -96,6 +112,19 @@ fun MeasureScreen(vm: MeasureViewModel = viewModel()) {
             }
         }
 
+        if (permissionsGranted && !backgroundGranted) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("后台持续测量", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "锁屏后继续定位需要把系统位置权限设为“始终允许”。否则 Android 会在切到后台时停止定位。",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(onClick = { openLocationSettings() }) { Text("打开应用位置权限") }
+                }
+            }
+        }
+
         Button(
             onClick = { vm.quickMeasure() },
             enabled = permissionsGranted && !busy,
@@ -116,7 +145,11 @@ fun MeasureScreen(vm: MeasureViewModel = viewModel()) {
         } else {
             OutlinedButton(
                 onClick = {
-                    if (permissionsGranted) vm.startContinuous() else launcher.launch(requiredPermissions())
+                    when {
+                        !permissionsGranted -> launcher.launch(requiredPermissions())
+                        !backgroundGranted -> openLocationSettings()
+                        else -> vm.startContinuous()
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("开始持续测量（按设置间隔采样）") }
@@ -170,6 +203,11 @@ private fun requiredPermissions(): Array<String> {
     }
     return permissions.toTypedArray()
 }
+
+private fun hasBackgroundLocation(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
 
 private fun hasMeasurePermissions(context: Context): Boolean {
     val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==

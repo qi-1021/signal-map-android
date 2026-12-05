@@ -10,6 +10,11 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
 import io.github.qi1021.signalmap.model.LocationFix
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,6 +36,40 @@ class LocationRepository(private val context: Context) {
             .minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE }
             ?.toFix()
     }
+
+    @SuppressLint("MissingPermission")
+    fun locationUpdates(intervalMs: Long = 1_000): Flow<LocationFix> = callbackFlow {
+        if (!hasPermission() || manager == null) {
+            close(IllegalStateException("缺少精确位置权限"))
+            return@callbackFlow
+        }
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+        if (providers.isEmpty()) {
+            close(IllegalStateException("系统定位服务未开启"))
+            return@callbackFlow
+        }
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                trySend(location.toFix())
+            }
+
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+        }
+        providers.forEach { provider ->
+            manager.requestLocationUpdates(
+                provider,
+                intervalMs.coerceAtLeast(1_000L),
+                0f,
+                listener,
+                Looper.getMainLooper(),
+            )
+        }
+        awaitClose { manager.removeUpdates(listener) }
+    }.flowOn(Dispatchers.Main.immediate)
 
     @SuppressLint("MissingPermission")
     suspend fun fastLocation(timeoutMs: Long = 6_000): LocationFix? {
