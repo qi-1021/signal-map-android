@@ -34,3 +34,13 @@
 - The app requests raster map tiles from AMap and converts display coordinates
   from WGS84 to GCJ-02. Deployments that cannot use this tile service can set
   `builtin://amap` to a self-hosted MapLibre style in Settings.
+
+## Public reachability / throughput endpoints
+
+- Reachability: Baidu, Tencent, Alibaba public homepages over HTTPS HEAD.
+- Download: Aliyun, Tencent Cloud, Huawei Cloud Ubuntu mirror `ls-lR.gz`
+  with HTTP Range.
+- Upload fallback: Cloudflare `https://speed.cloudflare.com/__up`.
+
+These are runtime network probes, not bundled code. They can be replaced by
+self-hosted probe nodes in a later configuration layer.

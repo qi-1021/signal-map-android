@@ -33,6 +33,7 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
     var serverUrl by remember(settings.serverUrl) { mutableStateOf(settings.serverUrl) }
     var mapStyle by remember(settings.mapStyleUrl) { mutableStateOf(settings.mapStyleUrl) }
     var cap by remember(settings.sessionCapMb) { mutableStateOf(settings.sessionCapMb.toString()) }
+    var interval by remember(settings.continuousIntervalSec) { mutableStateOf(settings.continuousIntervalSec.toString()) }
     var confirmDelete by remember { mutableStateOf(false) }
     val deleteStatus by vm.deleteStatus.collectAsStateWithLifecycle()
 
@@ -124,6 +125,26 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("持续测量间隔", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = interval,
+                    onValueChange = { interval = it.filter(Char::isDigit) },
+                    label = { Text("采样间隔（秒，5–300）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = { vm.setContinuousInterval(interval.toIntOrNull() ?: 30) },
+                ) { Text("保存采样间隔") }
+                Text(
+                    "步行建议 30–60 秒；骑行建议 10–15 秒。当前约 ${continuousEstimateMbPerHour(interval.toIntOrNull() ?: 30)} MB/小时（只估算测量探针，不含地图瓦片）。",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("流量上限", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     value = cap,
@@ -133,7 +154,7 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(onClick = { vm.setSessionCap(cap.toIntOrNull() ?: 100) }) { Text("保存上限") }
-                Text("快速测量约 1–2MB；持续测量约 25–40MB/小时。", style = MaterialTheme.typography.bodySmall)
+                Text("快速测量约 0.5–2MB；持续测量按上面的间隔估算，间隔越短采样越密、流量越大。", style = MaterialTheme.typography.bodySmall)
             }
         }
 
@@ -170,3 +191,6 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
         Text("信号地图 · AGPL-3.0 · 数据地图计划 ODbL-1.0", style = MaterialTheme.typography.labelSmall)
     }
 }
+
+private fun continuousEstimateMbPerHour(intervalSec: Int): Int =
+    (3600.0 / intervalSec.coerceIn(5, 300) * 0.10).toInt()

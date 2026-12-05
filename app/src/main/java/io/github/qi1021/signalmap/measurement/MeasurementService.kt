@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import io.github.qi1021.signalmap.MainActivity
@@ -48,18 +49,30 @@ class MeasurementService : Service() {
     private suspend fun runLoop() {
         val app = applicationContext as SignalMapApplication
         val container = app.container
-        val capMb = container.settings.snapshot().sessionCapMb
         val sessionId = UUID.randomUUID().toString()
         var usedBytes = 0L
+        var sampleIndex = 0
         container.measurementRunning.value = true
         try {
             while (scope.isActive) {
-                val outcome = runCatching { container.measurement.measureOnce(sessionId) }
+                val settings = container.settings.snapshot()
+                val capMb = settings.sessionCapMb
+                val intervalSec = settings.continuousIntervalSec.coerceIn(5, 300)
+                val started = SystemClock.elapsedRealtime()
+                val currentIndex = sampleIndex
+                sampleIndex += 1
+                val outcome = runCatching {
+                    container.measurement.measureOnce(
+                        sessionId = sessionId,
+                        continuous = true,
+                        sampleIndex = currentIndex,
+                    )
+                }
                 outcome.onSuccess {
                     usedBytes += it.dataBytes
                     val usedMb = usedBytes / 1_048_576.0
                     notify(
-                        "持续测量中 · ${it.carrier.label} ${it.rat.label}",
+                        "持续测量中 · 每 ${intervalSec} 秒 · ${it.carrier.label} ${it.rat.label}",
                         "已用 %.1f MB / %d MB".format(usedMb, capMb),
                     )
                     if (usedMb >= capMb) {
@@ -68,9 +81,10 @@ class MeasurementService : Service() {
                         return
                     }
                 }.onFailure {
-                    notify("测量暂停", it.message ?: "本次采样失败")
+                    notify("测量暂停 · 每 ${intervalSec} 秒", it.message ?: "本次采样失败")
                 }
-                delay(30_000)
+                val elapsed = SystemClock.elapsedRealtime() - started
+                delay((intervalSec * 1000L - elapsed).coerceAtLeast(1_000L))
             }
         } finally {
             container.measurementRunning.value = false

@@ -21,6 +21,7 @@ class SettingsStore(private val context: Context) {
         val serverUrl = stringPreferencesKey("server_url")
         val uploadEnabled = booleanPreferencesKey("upload_enabled")
         val sessionCapMb = intPreferencesKey("session_cap_mb")
+        val continuousIntervalSec = intPreferencesKey("continuous_interval_sec")
         val mapStyleUrl = stringPreferencesKey("map_style_url")
         val contributorId = stringPreferencesKey("contributor_id")
     }
@@ -30,6 +31,7 @@ class SettingsStore(private val context: Context) {
             serverUrl = prefs[Keys.serverUrl] ?: defaultServerUrl(),
             uploadEnabled = prefs[Keys.uploadEnabled] ?: false,
             sessionCapMb = prefs[Keys.sessionCapMb] ?: 100,
+            continuousIntervalSec = prefs[Keys.continuousIntervalSec] ?: 30,
             mapStyleUrl = prefs[Keys.mapStyleUrl] ?: DEFAULT_MAP_STYLE,
             contributorId = prefs[Keys.contributorId],
         )
@@ -47,6 +49,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setSessionCapMb(value: Int) {
         context.dataStore.edit { it[Keys.sessionCapMb] = value.coerceIn(5, 2000) }
+    }
+
+    suspend fun setContinuousIntervalSec(value: Int) {
+        context.dataStore.edit { it[Keys.continuousIntervalSec] = value.coerceIn(5, 300) }
     }
 
     suspend fun setMapStyleUrl(value: String) {

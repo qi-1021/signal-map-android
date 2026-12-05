@@ -22,6 +22,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             serverUrl = io.github.qi1021.signalmap.data.SettingsStore.defaultServerUrl(),
             uploadEnabled = false,
             sessionCapMb = 100,
+            continuousIntervalSec = 30,
             mapStyleUrl = "builtin://amap",
             contributorId = null,
         ),
@@ -30,6 +31,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setServerUrl(value: String) = viewModelScope.launch { store.setServerUrl(value) }
     fun setUploadEnabled(value: Boolean) = viewModelScope.launch { store.setUploadEnabled(value) }
     fun setSessionCap(value: Int) = viewModelScope.launch { store.setSessionCapMb(value) }
+    fun setContinuousInterval(value: Int) = viewModelScope.launch { store.setContinuousIntervalSec(value) }
     fun setMapStyle(value: String) = viewModelScope.launch { store.setMapStyleUrl(value) }
 
     fun deleteContributor() {

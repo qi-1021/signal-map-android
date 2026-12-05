@@ -119,7 +119,7 @@ fun MeasureScreen(vm: MeasureViewModel = viewModel()) {
                     if (permissionsGranted) vm.startContinuous() else launcher.launch(requiredPermissions())
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("开始持续测量（约 25–40 MB/小时）") }
+            ) { Text("开始持续测量（按设置间隔采样）") }
         }
 
         status?.let {
@@ -142,7 +142,7 @@ fun MeasureScreen(vm: MeasureViewModel = viewModel()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("流量与数据", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "快速测量约 1–2 MB；持续测量默认 30 秒一次，约 25–40 MB/小时。开始持续测量后通知栏会显示已用流量，达到设置上限自动停止。公共上传默认关闭，可在设置中开启；开启后上传会消耗流量。",
+                    "快速测量约 0.5–2 MB；持续测量按设置里的采样间隔执行，间隔可在设置中调整。开始持续测量后通知栏会显示已用流量，达到设置上限自动停止。公共上传默认关闭，可在设置中开启；开启后上传会消耗流量。",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

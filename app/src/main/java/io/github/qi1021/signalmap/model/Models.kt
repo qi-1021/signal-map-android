@@ -53,6 +53,7 @@ data class AppSettings(
     val serverUrl: String,
     val uploadEnabled: Boolean,
     val sessionCapMb: Int,
+    val continuousIntervalSec: Int,
     val mapStyleUrl: String,
     val contributorId: String?,
 )

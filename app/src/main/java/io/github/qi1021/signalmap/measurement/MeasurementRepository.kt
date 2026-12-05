@@ -28,35 +28,47 @@ class MeasurementRepository(
 ) {
     private val json = Json { explicitNulls = false; encodeDefaults = true }
 
-    suspend fun measureOnce(sessionId: String = UUID.randomUUID().toString()): MeasurementOutcome {
+    suspend fun measureOnce(
+        sessionId: String = UUID.randomUUID().toString(),
+        continuous: Boolean = false,
+        sampleIndex: Int = 0,
+    ): MeasurementOutcome {
         if (!telephony.hasPhonePermission() || !location.hasPermission()) {
             throw IllegalStateException("需要位置和电话状态权限才能测量")
         }
         val snapshot = telephony.snapshot()
         snapshot.error?.let { throw IllegalStateException(it) }
-        val fix = location.fastLocation(6_000)
-            ?: throw IllegalStateException("没有拿到定位。请到开阔处重试，或检查定位权限")
+        val fix = if (continuous) {
+            location.currentLocation(6_000)
+        } else {
+            location.fastLocation(6_000)
+        } ?: throw IllegalStateException("没有拿到定位。请到开阔处重试，或检查定位权限")
         val cell = h3.cell9(fix.latitude, fix.longitude)
         val currentSettings = settings.snapshot()
         val target = pickProbe(currentSettings.serverUrl)
-        val throughputAllowed = !isPrivateEndpoint(currentSettings.serverUrl)
+        val useServerForUpload = !isPrivateEndpoint(currentSettings.serverUrl)
         var summary = ProbeSummary()
         var probeError: String? = null
-        runCatching { probe.measure(target, allowThroughput = throughputAllowed) }
+        runCatching {
+            probe.measure(
+                target = target,
+                useServerForUpload = useServerForUpload,
+                continuous = continuous,
+                sampleIndex = sampleIndex,
+            )
+        }
             .onSuccess {
                 summary = it
                 probeError = when {
                     it.reachabilityOk == false -> "无法访问互联网，已保存信号与定位样本"
-                    !throughputAllowed -> "公网可达；服务端在本机/内网，未做吞吐测试"
-                    it.throughputAttempted && it.downMbps == null && it.httpPingMs == null ->
-                        "吞吐测试未完成，已保存信号与可达性结果"
+                    it.downMbps == null -> "公网可达，但下载测速未完成，已保存信号与可达性结果"
                     else -> null
                 }
             }
             .onFailure {
                 val raw = it.message.orEmpty()
                 probeError = if (raw.contains("connect", ignoreCase = true) || raw.contains("timeout", ignoreCase = true)) {
-                    "测速服务不可达，已保存信号与定位样本"
+                    "公网测速不可达，已保存信号与定位样本"
                 } else {
                     raw.ifBlank { "测速失败，已保存信号与定位样本" }
                 }
