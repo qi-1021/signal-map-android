@@ -19,10 +19,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         AppSettings(
-            serverUrl = "http://10.0.2.2:8080",
+            serverUrl = io.github.qi1021.signalmap.data.SettingsStore.defaultServerUrl(),
             uploadEnabled = false,
             sessionCapMb = 100,
-            mapStyleUrl = "https://demotiles.maplibre.org/style.json",
+            mapStyleUrl = "builtin://amap",
             contributorId = null,
         ),
     )

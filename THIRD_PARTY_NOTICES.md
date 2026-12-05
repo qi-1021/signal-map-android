@@ -26,3 +26,11 @@
 
 - Apache License 2.0
 - Upstream: https://kotlinlang.org
+
+## AMap raster tiles
+
+- Default basemap: `https://webrd01.is.autonavi.com/appmaptile`
+- Attribution: © 高德地图
+- The app requests raster map tiles from AMap and converts display coordinates
+  from WGS84 to GCJ-02. Deployments that cannot use this tile service can set
+  `builtin://amap` to a self-hosted MapLibre style in Settings.

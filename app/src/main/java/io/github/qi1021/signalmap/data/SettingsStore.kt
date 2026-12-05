@@ -1,6 +1,7 @@
 package io.github.qi1021.signalmap.data
 
 import android.content.Context
+import android.os.Build
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -26,7 +27,7 @@ class SettingsStore(private val context: Context) {
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
-            serverUrl = prefs[Keys.serverUrl] ?: DEFAULT_SERVER_URL,
+            serverUrl = prefs[Keys.serverUrl] ?: defaultServerUrl(),
             uploadEnabled = prefs[Keys.uploadEnabled] ?: false,
             sessionCapMb = prefs[Keys.sessionCapMb] ?: 100,
             mapStyleUrl = prefs[Keys.mapStyleUrl] ?: DEFAULT_MAP_STYLE,
@@ -61,7 +62,13 @@ class SettingsStore(private val context: Context) {
     }
 
     companion object {
-        const val DEFAULT_SERVER_URL = "http://10.0.2.2:8080"
-        const val DEFAULT_MAP_STYLE = "https://demotiles.maplibre.org/style.json"
+        const val DEFAULT_MAP_STYLE = "builtin://amap"
+
+        fun defaultServerUrl(): String =
+            if (Build.FINGERPRINT.contains("generic") || Build.PRODUCT.contains("sdk")) {
+                "http://10.0.2.2:8080"
+            } else {
+                "http://127.0.0.1:18080"
+            }
     }
 }

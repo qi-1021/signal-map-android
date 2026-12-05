@@ -139,14 +139,18 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("地图样式", style = MaterialTheme.typography.titleMedium)
+                Text("地图底图", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     value = mapStyle,
                     onValueChange = { mapStyle = it },
-                    label = { Text("MapLibre style URL") },
+                    label = { Text("底图 URI 或 MapLibre style URL") },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(onClick = { vm.setMapStyle(mapStyle) }) { Text("保存地图样式") }
+                Text(
+                    "默认 builtin://amap 使用高德精细栅格底图，测量覆盖层在显示时转换到 GCJ-02。自定义 MapLibre 样式按 WGS84 处理，需自行保证底图与坐标一致。",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
 
@@ -154,7 +158,7 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("数据与隐私", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "应用读取位置、运营商、制式、频段、信号和探针结果，用于本机记录与匿名格网聚合。手机号不上传；IMEI、IMSI、通讯录不读取。公共服务器只返回聚合数据。",
+                    "应用读取位置、运营商、制式、频段、信号和探针结果，用于本机记录与匿名格网聚合。手机号不上传；IMEI、IMSI、通讯录不读取。公共服务器只返回聚合数据。默认底图会向高德请求地图瓦片，地图视野会发送给瓦片服务。",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(

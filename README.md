@@ -25,7 +25,10 @@
 - Room 保存本地原始样本；
 - WorkManager 上传队列；
 - 签名删除服务端贡献；
-- MapLibre 显示服务端 H3 GeoJSON 热力层；
+- MapLibre + 高德精细栅格底图，显示服务端 H3 GeoJSON 热力层；
+- 高精度 GPS 定位，地图自动定位到 17 级并显示位置与精度；
+- 地图先读本机 Room 样本并立即画点，公共地图服务不可达时仍可用；
+- 快速测量本地优先：先保存信号/定位，探针短超时，上传交给 WorkManager；
 - 持续测量前台服务，30 秒采样，达到会话流量上限自动停止。
 
 尚未完成：TelephonyDisplayInfo 的 OEM 5G 图标校正、UDP 丢包探针、地图瓦片缓存、
@@ -52,8 +55,9 @@ go run ./cmd/signalmapd serve
 客户端设置里的服务器地址：
 
 - Android 模拟器访问宿主机：`http://10.0.2.2:8080`
-- 真机：宿主机局域网 IP 或 HTTPS 域名
-- 默认地图样式是 MapLibre demo，生产环境请换成自托管样式
+- 真机：宿主机局域网 IP 或 HTTPS 域名；本机 Termux 服务端可用 http://127.0.0.1:18080
+- 默认底图是内置的 `builtin://amap` 高德精细栅格瓦片，覆盖层在显示时做 WGS84 → GCJ-02 转换
+- 自定义 MapLibre 样式按 WGS84 处理
 
 ## 权限
 
@@ -98,6 +102,7 @@ app/src/main/java/io/github/qi1021/signalmap/
 - 当前 5G NSA/SA 用 `dataNetworkType` + `CellInfoNr` 判断；部分 OEM 会把 NSA 上报成
   NR，后续接 `TelephonyDisplayInfo` 校正。
 - 探针只绑定已经激活的蜂窝 Network；开着 Wi-Fi 或 VPN 时会提示先关闭对应网络。
+- 默认底图使用高德瓦片服务，地图视野会发送给高德；需要完全自托管时把底图换成 WGS84 MapLibre 样式。
 - 第三方原生库说明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - 地图当前消费服务端 GeoJSON，服务端瓦片与等高线尚未完成。
 

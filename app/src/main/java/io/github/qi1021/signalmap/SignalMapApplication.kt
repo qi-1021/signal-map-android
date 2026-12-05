@@ -32,7 +32,6 @@ class AppContainer(application: Application) {
         location,
         probe,
         h3,
-        api,
         database,
         settings,
     )

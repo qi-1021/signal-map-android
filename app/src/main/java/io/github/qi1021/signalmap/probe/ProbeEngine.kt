@@ -45,16 +45,16 @@ class ProbeEngine(private val context: Context) {
                 override fun lookup(hostname: String): List<java.net.InetAddress> =
                     network.getAllByName(hostname).toList()
             })
-            .connectTimeout(6, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(2, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .writeTimeout(5, TimeUnit.SECONDS)
             .build()
         val probes = mutableListOf<ProbeDto>()
         var totalBytes = 0L
         val base = target.baseUrl.trimEnd('/')
 
         val pingTimes = mutableListOf<Double>()
-        repeat(3) {
+        repeat(2) {
             val nonce = randomHex(12)
             val url = "$base/v1/ping?nonce=$nonce".toHttpUrlOrNull()
             if (url == null) {
@@ -81,7 +81,14 @@ class ProbeEngine(private val context: Context) {
             }
         }
 
-        val downBytes = 256L * 1024
+        if (pingTimes.isEmpty()) {
+            return@withContext ProbeSummary(
+                dataBytes = 0,
+                probesJson = json.encodeToString(probes),
+            )
+        }
+
+        val downBytes = 128L * 1024
         runCatching {
             val url = "$base/v1/down?bytes=$downBytes&nonce=${randomHex(12)}".toHttpUrlOrNull()
                 ?: error("invalid download probe url")
@@ -111,7 +118,7 @@ class ProbeEngine(private val context: Context) {
             )
         }
 
-        val upBytes = 64L * 1024
+        val upBytes = 32L * 1024
         runCatching {
             val url = "$base/v1/up?nonce=${randomHex(12)}".toHttpUrlOrNull()
                 ?: error("invalid upload probe url")
