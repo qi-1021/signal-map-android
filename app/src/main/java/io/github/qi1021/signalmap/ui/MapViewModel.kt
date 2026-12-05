@@ -21,6 +21,7 @@ data class MapUiState(
     val geoJson: String? = null,
     val localGeoJson: String? = null,
     val localCount: Int = 0,
+    val localTotal: Int = 0,
     val loading: Boolean = false,
     val error: String? = null,
 )
@@ -29,6 +30,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as SignalMapApplication).container
     private val _state = MutableStateFlow(MapUiState())
     val state: StateFlow<MapUiState> = _state
+    private var allLocal: List<ObservationEntity> = emptyList()
     private val _location = MutableStateFlow<LocationFix?>(null)
     val location: StateFlow<LocationFix?> = _location
     private val _locating = MutableStateFlow(false)
@@ -40,10 +42,8 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         refresh()
         viewModelScope.launch {
             container.database.observations().recent(500).collect { items ->
-                _state.value = _state.value.copy(
-                    localGeoJson = observationsToGeoJson(items),
-                    localCount = items.size,
-                )
+                allLocal = items
+                rebuildLocal()
             }
         }
         if (container.location.hasPermission()) locate()
@@ -71,11 +71,13 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setCarrier(value: String) {
         _state.value = _state.value.copy(carrier = value)
+        rebuildLocal()
         refresh()
     }
 
     fun setRat(value: String) {
         _state.value = _state.value.copy(rat = value)
+        rebuildLocal()
         refresh()
     }
 
@@ -106,6 +108,17 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+    private fun rebuildLocal() {
+        val filtered = allLocal.filter {
+            LocalObservationFilter.matches(it, _state.value.carrier, _state.value.rat)
+        }
+        _state.value = _state.value.copy(
+            localGeoJson = observationsToGeoJson(filtered),
+            localCount = filtered.size,
+            localTotal = allLocal.size,
+        )
+    }
+
     private fun observationsToGeoJson(items: List<ObservationEntity>): String {
         val features = items.map { item ->
             buildJsonObject {

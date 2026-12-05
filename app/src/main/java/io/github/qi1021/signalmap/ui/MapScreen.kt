@@ -167,10 +167,23 @@ fun MapScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    "本机样本 ${state.localCount} 个 · 彩色圆点来自本机记录，服务端不可达也会显示",
+                    "本机记录 ${state.localTotal} 个，当前筛选 ${state.localCount} 个 · 切换运营商/制式会同时筛选本机圆点和公共格网",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                if (state.localTotal == 0) {
+                    Text(
+                        "暂无本机样本；完成一次测量后会立即出现在地图上",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else if (state.localCount == 0) {
+                    Text(
+                        "当前运营商/制式筛选下没有本机样本",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
