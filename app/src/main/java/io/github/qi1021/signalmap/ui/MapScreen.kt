@@ -167,7 +167,7 @@ fun MapScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    "本机记录 ${state.localTotal} 个，当前筛选 ${state.localCount} 个 · 切换运营商/制式会同时筛选本机圆点和公共格网",
+                    "本机记录 ${state.localTotal} 个，当前筛选 ${state.localCount} 个 · 红=公网不可达，灰=未测吞吐；切换运营商/制式会同时筛选本机圆点和公共格网",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -319,16 +319,7 @@ private fun applyLocalObservations(style: Style, geoJson: String) {
         style.addLayer(
             CircleLayer("my-observations-points", "my-observations").withProperties(
                 PropertyFactory.circleRadius(7f),
-                PropertyFactory.circleColor(
-                    Expression.interpolate(
-                        Expression.linear(),
-                        Expression.get("rsrp_dbm"),
-                        Expression.stop(-120, "#b71c1c"),
-                        Expression.stop(-105, "#ef6c00"),
-                        Expression.stop(-95, "#fbc02d"),
-                        Expression.stop(-80, "#2e7d32"),
-                    ),
-                ),
+                PropertyFactory.circleColor(Expression.get("color")),
                 PropertyFactory.circleStrokeColor("#FFFFFF"),
                 PropertyFactory.circleStrokeWidth(2f),
                 PropertyFactory.circleOpacity(0.92f),

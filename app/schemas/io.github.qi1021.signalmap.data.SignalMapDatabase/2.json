@@ -1,0 +1,173 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "b8565963a4c08c4f52dde5ede32f5fc6",
+    "entities": [
+      {
+        "tableName": "observations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `capturedAt` INTEGER NOT NULL, `h3` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `accuracyM` REAL, `carrierMccMnc` TEXT NOT NULL, `carrier` TEXT NOT NULL, `simSlot` INTEGER NOT NULL, `rat` TEXT NOT NULL, `band` TEXT, `rsrpDbm` INTEGER, `rsrqDb` REAL, `sinrDb` REAL, `signalLevel` INTEGER, `probesJson` TEXT NOT NULL, `dataUsedBytes` INTEGER NOT NULL, `sessionId` TEXT NOT NULL, `vpn` INTEGER NOT NULL, `moving` INTEGER NOT NULL, `transition` INTEGER NOT NULL, `internetOk` INTEGER, `throughputAttempted` INTEGER, `localScore` REAL, `uploaded` INTEGER NOT NULL DEFAULT 0, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "capturedAt",
+            "columnName": "capturedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "h3",
+            "columnName": "h3",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accuracyM",
+            "columnName": "accuracyM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "carrierMccMnc",
+            "columnName": "carrierMccMnc",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "carrier",
+            "columnName": "carrier",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simSlot",
+            "columnName": "simSlot",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rat",
+            "columnName": "rat",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "band",
+            "columnName": "band",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rsrpDbm",
+            "columnName": "rsrpDbm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "rsrqDb",
+            "columnName": "rsrqDb",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sinrDb",
+            "columnName": "sinrDb",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "signalLevel",
+            "columnName": "signalLevel",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "probesJson",
+            "columnName": "probesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dataUsedBytes",
+            "columnName": "dataUsedBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "sessionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vpn",
+            "columnName": "vpn",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moving",
+            "columnName": "moving",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transition",
+            "columnName": "transition",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "internetOk",
+            "columnName": "internetOk",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "throughputAttempted",
+            "columnName": "throughputAttempted",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "localScore",
+            "columnName": "localScore",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "uploaded",
+            "columnName": "uploaded",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b8565963a4c08c4f52dde5ede32f5fc6')"
+    ]
+  }
+}

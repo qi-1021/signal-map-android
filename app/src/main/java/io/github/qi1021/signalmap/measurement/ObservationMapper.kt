@@ -38,6 +38,7 @@ object ObservationMapper {
                 moving = entity.moving,
                 transition = entity.transition,
                 lowAccuracy = (entity.accuracyM ?: 0f) > 50f,
+                internetOk = entity.internetOk,
             ),
         )
     }

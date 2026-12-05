@@ -2,6 +2,8 @@ package io.github.qi1021.signalmap
 
 import android.app.Application
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.qi1021.signalmap.data.IdentityManager
 import io.github.qi1021.signalmap.data.SettingsStore
 import io.github.qi1021.signalmap.data.SignalMapDatabase
@@ -21,7 +23,7 @@ class AppContainer(application: Application) {
         application,
         SignalMapDatabase::class.java,
         "signal-map.db",
-    ).fallbackToDestructiveMigration().build()
+    ).addMigrations(MIGRATION_1_2).fallbackToDestructiveMigration().build()
     val telephony = TelephonyRepository(application)
     val location = LocationRepository(application)
     val probe = ProbeEngine(application)
@@ -36,6 +38,14 @@ class AppContainer(application: Application) {
         settings,
     )
     val measurementRunning = MutableStateFlow(false)
+}
+
+private val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE observations ADD COLUMN internetOk INTEGER")
+        db.execSQL("ALTER TABLE observations ADD COLUMN throughputAttempted INTEGER")
+        db.execSQL("ALTER TABLE observations ADD COLUMN localScore REAL")
+    }
 }
 
 class SignalMapApplication : Application() {

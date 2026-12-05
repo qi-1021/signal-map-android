@@ -34,6 +34,9 @@ data class ObservationEntity(
     val vpn: Boolean = false,
     val moving: Boolean = false,
     val transition: Boolean = false,
+    val internetOk: Boolean? = null,
+    val throughputAttempted: Boolean? = null,
+    val localScore: Double? = null,
     @ColumnInfo(defaultValue = "0") val uploaded: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
 )
@@ -56,7 +59,7 @@ interface ObservationDao {
     fun count(): Flow<Int>
 }
 
-@Database(entities = [ObservationEntity::class], version = 1, exportSchema = true)
+@Database(entities = [ObservationEntity::class], version = 2, exportSchema = true)
 abstract class SignalMapDatabase : RoomDatabase() {
     abstract fun observations(): ObservationDao
 }

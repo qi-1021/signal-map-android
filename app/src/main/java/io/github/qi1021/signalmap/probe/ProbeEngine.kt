@@ -9,6 +9,9 @@ import io.github.qi1021.signalmap.model.ProbeSummary
 import io.github.qi1021.signalmap.model.ProbeTarget
 import io.github.qi1021.signalmap.network.ProbeDto
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -24,6 +27,17 @@ class ProbeEngine(private val context: Context) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val json = Json { explicitNulls = false; encodeDefaults = true }
 
+    private data class ReachabilitySite(val id: String, val url: String)
+
+    // These are public internet checks, not throughput nodes. They prove that the
+    // serving cell can actually reach the public internet before we count a
+    // measurement as "connected".
+    private val reachabilitySites = listOf(
+        ReachabilitySite("baidu", "https://www.baidu.com/"),
+        ReachabilitySite("qq", "https://www.qq.com/"),
+        ReachabilitySite("aliyun", "https://www.aliyun.com/"),
+    )
+
     fun isVpnActive(): Boolean {
         val network = connectivity?.activeNetwork ?: return false
         val caps = connectivity.getNetworkCapabilities(network) ?: return false
@@ -36,9 +50,25 @@ class ProbeEngine(private val context: Context) {
         return network.takeIf { caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) }
     }
 
-    suspend fun measure(target: ProbeTarget): ProbeSummary = withContext(Dispatchers.IO) {
+    suspend fun measure(target: ProbeTarget, allowThroughput: Boolean): ProbeSummary = withContext(Dispatchers.IO) {
         val network = activeCellularNetwork()
-            ?: throw IllegalStateException("当前没有激活的蜂窝数据链路，请关闭 Wi-Fi 或打开移动数据后重试")
+        if (network == null) {
+            return@withContext ProbeSummary(
+                reachabilityOk = false,
+                throughputAttempted = false,
+                probesJson = json.encodeToString(
+                    listOf(
+                        ProbeDto(
+                            target = "internet",
+                            kind = "http_head",
+                            ok = false,
+                            error = "no active cellular network (Wi-Fi/VPN may be active)",
+                        ),
+                    ),
+                ),
+            )
+        }
+
         val client = OkHttpClient.Builder()
             .socketFactory(network.socketFactory)
             .dns(object : okhttp3.Dns {
@@ -46,13 +76,36 @@ class ProbeEngine(private val context: Context) {
                     network.getAllByName(hostname).toList()
             })
             .connectTimeout(2, TimeUnit.SECONDS)
-            .readTimeout(5, TimeUnit.SECONDS)
-            .writeTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(4, TimeUnit.SECONDS)
+            .writeTimeout(4, TimeUnit.SECONDS)
             .build()
+
         val probes = mutableListOf<ProbeDto>()
+        val reachability = coroutineScope {
+            reachabilitySites.map { site -> async { probeReachability(client, site) } }.awaitAll()
+        }
+        probes += reachability
+        val internetOk = reachability.any { it.ok }
+        if (!internetOk) {
+            return@withContext ProbeSummary(
+                httpPingMs = median(reachability.mapNotNull { it.ms }),
+                reachabilityOk = false,
+                throughputAttempted = false,
+                probesJson = json.encodeToString(probes),
+            )
+        }
+
+        if (!allowThroughput) {
+            return@withContext ProbeSummary(
+                httpPingMs = median(reachability.mapNotNull { it.ms }),
+                reachabilityOk = true,
+                throughputAttempted = false,
+                probesJson = json.encodeToString(probes),
+            )
+        }
+
         var totalBytes = 0L
         val base = target.baseUrl.trimEnd('/')
-
         val pingTimes = mutableListOf<Double>()
         repeat(2) {
             val nonce = randomHex(12)
@@ -83,6 +136,9 @@ class ProbeEngine(private val context: Context) {
 
         if (pingTimes.isEmpty()) {
             return@withContext ProbeSummary(
+                httpPingMs = median(reachability.mapNotNull { it.ms }),
+                reachabilityOk = true,
+                throughputAttempted = true,
                 dataBytes = 0,
                 probesJson = json.encodeToString(probes),
             )
@@ -155,14 +211,43 @@ class ProbeEngine(private val context: Context) {
         }
 
         ProbeSummary(
-            httpPingMs = pingTimes.sorted().takeIf { it.isNotEmpty() }?.let {
-                if (it.size % 2 == 1) it[it.size / 2] else (it[it.size / 2 - 1] + it[it.size / 2]) / 2
-            },
+            httpPingMs = median(pingTimes) ?: median(reachability.mapNotNull { it.ms }),
             downMbps = probes.firstOrNull { it.kind == "down" && it.ok }?.mbps,
             upMbps = probes.firstOrNull { it.kind == "up" && it.ok }?.mbps,
             dataBytes = totalBytes,
             probesJson = json.encodeToString(probes),
+            reachabilityOk = true,
+            throughputAttempted = true,
         )
+    }
+
+    private fun probeReachability(client: OkHttpClient, site: ReachabilitySite): ProbeDto {
+        val url = site.url.toHttpUrlOrNull()
+            ?: return ProbeDto(target = site.id, kind = "http_head", ok = false, error = "invalid url")
+        val start = SystemClock.elapsedRealtimeNanos()
+        return runCatching {
+            client.newCall(Request.Builder().url(url).head().build()).execute().use { response ->
+                // Any HTTP response below 500 proves the public internet path exists,
+                // even if the site rejects HEAD or requires a login.
+                if (response.code >= 500) error("HTTP ${response.code}")
+                val ms = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                ProbeDto(target = site.id, kind = "http_head", ms = ms, ok = true)
+            }
+        }.getOrElse {
+            ProbeDto(
+                target = site.id,
+                kind = "http_head",
+                ok = false,
+                error = it.message?.take(160) ?: "unreachable",
+            )
+        }
+    }
+
+    private fun median(values: List<Double>): Double? {
+        if (values.isEmpty()) return null
+        val sorted = values.sorted()
+        val n = sorted.size
+        return if (n % 2 == 1) sorted[n / 2] else (sorted[n / 2 - 1] + sorted[n / 2]) / 2
     }
 
     private fun randomHex(bytes: Int): String {

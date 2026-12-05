@@ -63,6 +63,8 @@ data class ProbeSummary(
     val upMbps: Double? = null,
     val dataBytes: Long = 0,
     val probesJson: String = "[]",
+    val reachabilityOk: Boolean? = null,
+    val throughputAttempted: Boolean = false,
 )
 
 data class MeasurementOutcome(

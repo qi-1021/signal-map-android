@@ -136,6 +136,9 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                     put("carrier", JsonPrimitive(item.carrier))
                     put("rat", JsonPrimitive(item.rat))
                     put("rsrp_dbm", JsonPrimitive(item.rsrpDbm ?: -120))
+                    put("internet_ok", JsonPrimitive(item.internetOk))
+                    put("local_score", JsonPrimitive(item.localScore))
+                    put("color", JsonPrimitive(localColor(item)))
                     put("captured_at", JsonPrimitive(item.capturedAt))
                 })
             }
@@ -144,5 +147,16 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
             put("type", JsonPrimitive("FeatureCollection"))
             put("features", JsonArray(features))
         }.toString()
+    }
+    private fun localColor(item: ObservationEntity): String {
+        if (item.internetOk == false) return "#b71c1c"
+        val score = item.localScore ?: return "#9e9e9e"
+        return when {
+            score < 30 -> "#b71c1c"
+            score < 50 -> "#ef6c00"
+            score < 70 -> "#fbc02d"
+            score < 85 -> "#7cb342"
+            else -> "#2e7d32"
+        }
     }
 }

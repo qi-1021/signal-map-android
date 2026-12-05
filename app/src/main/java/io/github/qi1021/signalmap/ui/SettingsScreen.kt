@@ -54,7 +54,7 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
                 )
                 Button(onClick = { vm.setServerUrl(serverUrl) }) { Text("保存服务器地址") }
                 Text(
-                    "模拟器访问宿主机通常是 http://10.0.2.2:8080；真机填写局域网地址或 HTTPS 域名。",
+                    "模拟器访问宿主机通常是 http://10.0.2.2:8080；真机填写公网 HTTPS 域名。本机或内网地址只用于地图/可达性，不执行吞吐测试。",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

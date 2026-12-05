@@ -40,6 +40,7 @@ data class FlagsDto(
     val moving: Boolean = false,
     val transition: Boolean = false,
     @SerialName("low_accuracy") val lowAccuracy: Boolean = false,
+    @SerialName("internet_ok") val internetOk: Boolean? = null,
 )
 
 @Serializable

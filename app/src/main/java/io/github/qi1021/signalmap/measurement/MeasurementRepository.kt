@@ -13,6 +13,7 @@ import io.github.qi1021.signalmap.network.ProbeDto
 import io.github.qi1021.signalmap.probe.ProbeEngine
 import io.github.qi1021.signalmap.telephony.TelephonyRepository
 import kotlinx.serialization.encodeToString
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.serialization.json.Json
 import java.util.UUID
 
@@ -38,13 +39,18 @@ class MeasurementRepository(
         val cell = h3.cell9(fix.latitude, fix.longitude)
         val currentSettings = settings.snapshot()
         val target = pickProbe(currentSettings.serverUrl)
+        val throughputAllowed = !isPrivateEndpoint(currentSettings.serverUrl)
         var summary = ProbeSummary()
         var probeError: String? = null
-        runCatching { probe.measure(target) }
+        runCatching { probe.measure(target, allowThroughput = throughputAllowed) }
             .onSuccess {
                 summary = it
-                if (it.httpPingMs == null && it.downMbps == null) {
-                    probeError = "测速未完成，已保存信号与定位样本"
+                probeError = when {
+                    it.reachabilityOk == false -> "无法访问互联网，已保存信号与定位样本"
+                    !throughputAllowed -> "公网可达；服务端在本机/内网，未做吞吐测试"
+                    it.throughputAttempted && it.downMbps == null && it.httpPingMs == null ->
+                        "吞吐测试未完成，已保存信号与可达性结果"
+                    else -> null
                 }
             }
             .onFailure {
@@ -83,6 +89,9 @@ class MeasurementRepository(
             vpn = probe.isVpnActive(),
             moving = (fix.speedMps ?: 0f) > 1.5f,
             transition = false,
+            internetOk = summary.reachabilityOk,
+            throughputAttempted = summary.throughputAttempted,
+            localScore = LocalQuality.score(snapshot.rsrpDbm, snapshot.rat.wire, summary),
         )
         database.observations().insert(entity)
         val uploaded = false
@@ -102,6 +111,20 @@ class MeasurementRepository(
             uploaded = uploaded,
             message = message,
         )
+    }
+
+    private fun isPrivateEndpoint(serverUrl: String): Boolean {
+        val host = serverUrl.toHttpUrlOrNull()?.host ?: return true
+        if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "10.0.2.2" ||
+            host.endsWith(".local")
+        ) return true
+        val octets = host.split('.').mapNotNull { it.toIntOrNull() }
+        if (octets.size == 4) {
+            if (octets[0] == 10) return true
+            if (octets[0] == 192 && octets[1] == 168) return true
+            if (octets[0] == 172 && octets[1] in 16..31) return true
+        }
+        return false
     }
 
     private fun pickProbe(serverUrl: String): ProbeTarget = ProbeTarget(
