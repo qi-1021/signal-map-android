@@ -30,15 +30,21 @@ class ProbeEngine(private val context: Context) {
     private data class PublicSite(val id: String, val url: String)
 
     private val reachabilitySites = listOf(
+        PublicSite("bilibili", "https://www.bilibili.com/"),
+        PublicSite("taobao", "https://www.taobao.com/"),
+        PublicSite("douyin", "https://www.douyin.com/"),
+        PublicSite("zhihu", "https://www.zhihu.com/"),
         PublicSite("baidu", "https://www.baidu.com/"),
         PublicSite("qq", "https://www.qq.com/"),
-        PublicSite("aliyun", "https://www.aliyun.com/"),
     )
 
     // Public read-only throughput targets. They are independent of the map
     // server, so a user with only a local server still gets real internet
     // throughput numbers.
     private val downloadSites = listOf(
+        PublicSite("taobao-page", "https://www.taobao.com/"),
+        PublicSite("douyin-page", "https://www.douyin.com/"),
+        PublicSite("zhihu-page", "https://www.zhihu.com/"),
         PublicSite("aliyun-mirror", "https://mirrors.aliyun.com/ubuntu/ls-lR.gz"),
         PublicSite("tencent-mirror", "https://mirrors.cloud.tencent.com/ubuntu/ls-lR.gz"),
         PublicSite("huawei-mirror", "https://mirrors.huaweicloud.com/ubuntu/ls-lR.gz"),

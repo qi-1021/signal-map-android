@@ -70,7 +70,7 @@ data class ObservationDto(
     val probes: List<ProbeDto>,
     @SerialName("data_used_bytes") val dataUsedBytes: Long,
     val flags: FlagsDto = FlagsDto(),
-    @SerialName("score_version") val scoreVersion: String = "score-v1",
+    @SerialName("score_version") val scoreVersion: String = "score-v2",
 )
 
 @Serializable
@@ -111,7 +111,7 @@ data class ModeConfig(
 
 @Serializable
 data class ServerConfig(
-    @SerialName("score_version") val scoreVersion: String = "score-v1",
+    @SerialName("score_version") val scoreVersion: String = "score-v2",
     val probes: List<ProbeConfig> = emptyList(),
     val modes: List<ModeConfig> = emptyList(),
 )

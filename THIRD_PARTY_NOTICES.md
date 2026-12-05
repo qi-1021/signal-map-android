@@ -37,9 +37,10 @@
 
 ## Public reachability / throughput endpoints
 
-- Reachability: Baidu, Tencent, Alibaba public homepages over HTTPS HEAD.
-- Download: Aliyun, Tencent Cloud, Huawei Cloud Ubuntu mirror `ls-lR.gz`
-  with HTTP Range.
+- Reachability: Bilibili, Taobao, Douyin, Zhihu, Baidu, Tencent public
+  homepages over HTTPS HEAD.
+- Download: Taobao, Douyin, Zhihu public pages plus Aliyun, Tencent Cloud,
+  Huawei Cloud Ubuntu mirror `ls-lR.gz`, using HTTP Range.
 - Upload fallback: Cloudflare `https://speed.cloudflare.com/__up`.
 
 These are runtime network probes, not bundled code. They can be replaced by

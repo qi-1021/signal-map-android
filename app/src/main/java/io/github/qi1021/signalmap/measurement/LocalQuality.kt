@@ -8,19 +8,20 @@ object LocalQuality {
     fun score(rsrpDbm: Int?, rat: String, summary: ProbeSummary): Double? {
         if (summary.reachabilityOk == false) return 0.0
         if (!summary.throughputAttempted) return null
+        if (summary.downMbps == null) return null
 
         var weighted = 0.0
         var weights = 0.0
         summary.downMbps?.let {
-            weighted += clamp(log10(1 + it) / log10(201.0)) * 0.30
+            weighted += clamp(log10(1 + it) / log10(101.0)) * 0.30
             weights += 0.30
         }
         summary.upMbps?.let {
-            weighted += clamp(log10(1 + it) / log10(51.0)) * 0.15
+            weighted += clamp(log10(1 + it) / log10(31.0)) * 0.15
             weights += 0.15
         }
         summary.httpPingMs?.let {
-            weighted += clamp((300 - it) / 280) * 0.20
+            weighted += clamp((250 - it) / 220) * 0.20
             weights += 0.20
         }
         rsrpDbm?.let { rsrp ->

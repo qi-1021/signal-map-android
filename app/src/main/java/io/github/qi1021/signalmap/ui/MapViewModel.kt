@@ -152,10 +152,10 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         if (item.internetOk == false) return "#b71c1c"
         val score = item.localScore ?: return "#9e9e9e"
         return when {
-            score < 30 -> "#b71c1c"
-            score < 50 -> "#ef6c00"
-            score < 70 -> "#fbc02d"
-            score < 85 -> "#7cb342"
+            score < 20 -> "#b71c1c"
+            score < 40 -> "#ef6c00"
+            score < 60 -> "#fbc02d"
+            score < 80 -> "#7cb342"
             else -> "#2e7d32"
         }
     }
